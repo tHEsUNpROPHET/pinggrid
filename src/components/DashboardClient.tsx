@@ -66,8 +66,10 @@ export default function DashboardClient({
   const [whName, setWhName] = useState("");
   const [whUrl, setWhUrl] = useState("");
   const [whCreating, setWhCreating] = useState(false);
-  const [newWebhookSecret, setNewWebhookSecret] = useState<string | null>(null);
+  const [newWebhookSecret, setNewWebhookSecret] = useState<{ webhookId: string; secret: string } | null>(null);
   const [testingWhId, setTestingWhId] = useState<string | null>(null);
+  const [confirmDeleteMonitorId, setConfirmDeleteMonitorId] = useState<string | null>(null);
+  const [confirmDeleteWebhookId, setConfirmDeleteWebhookId] = useState<string | null>(null);
 
   // Status page settings form state
   const [statusTitle, setStatusTitle] = useState(initialData.user.status_title);
@@ -195,6 +197,14 @@ export default function DashboardClient({
   }
 
   async function handleDeleteMonitor(monitor: MonitorSummary) {
+    if (confirmDeleteMonitorId !== monitor.id) {
+      setConfirmDeleteMonitorId(monitor.id);
+      window.setTimeout(() => {
+        setConfirmDeleteMonitorId((cur) => (cur === monitor.id ? null : cur));
+      }, 4000);
+      return;
+    }
+    setConfirmDeleteMonitorId(null);
     const res = await fetch(`/api/monitors/${monitor.id}`, { method: "DELETE" });
     if (res.ok) {
       await refreshDashboard();
@@ -223,7 +233,11 @@ export default function DashboardClient({
       }
       setWhName("");
       setWhUrl("");
-      setNewWebhookSecret(body.signing_secret || null);
+      setNewWebhookSecret(
+        body.signing_secret && body.webhook?.id
+          ? { webhookId: body.webhook.id, secret: body.signing_secret }
+          : null
+      );
       await refreshDashboard();
       showToast("ok", "Webhook destination added with HMAC-SHA256 signing secret.");
     } finally {
@@ -248,8 +262,17 @@ export default function DashboardClient({
   }
 
   async function handleDeleteWebhook(id: string) {
+    if (confirmDeleteWebhookId !== id) {
+      setConfirmDeleteWebhookId(id);
+      window.setTimeout(() => {
+        setConfirmDeleteWebhookId((cur) => (cur === id ? null : cur));
+      }, 4000);
+      return;
+    }
+    setConfirmDeleteWebhookId(null);
     const res = await fetch(`/api/webhooks/${id}`, { method: "DELETE" });
     if (res.ok) {
+      setNewWebhookSecret((cur) => (cur?.webhookId === id ? null : cur));
       await refreshDashboard();
       showToast("ok", "Webhook removed.");
     }
@@ -373,7 +396,10 @@ export default function DashboardClient({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      window.scrollTo({ top: 0, behavior: "instant" });
+                    }}
                     className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                       active
                         ? "bg-emerald-500/12 text-emerald-300"
@@ -846,9 +872,20 @@ export default function DashboardClient({
                       <button
                         type="button"
                         onClick={() => handleDeleteMonitor(selectedMonitor)}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-500/25 bg-rose-500/5 px-2.5 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/15"
+                        aria-label={`Delete monitor ${selectedMonitor.name}`}
+                        title={
+                          confirmDeleteMonitorId === selectedMonitor.id
+                            ? "Click again to confirm deletion"
+                            : "Delete monitor"
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          confirmDeleteMonitorId === selectedMonitor.id
+                            ? "border-rose-500 bg-rose-500 text-white"
+                            : "border-rose-500/25 bg-rose-500/5 text-rose-300 hover:bg-rose-500/15"
+                        }`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                        {confirmDeleteMonitorId === selectedMonitor.id && <span>Confirm Delete</span>}
                       </button>
                     </div>
                   </div>
@@ -1200,15 +1237,25 @@ export default function DashboardClient({
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
                     <div>
                       <span className="font-semibold text-emerald-300">Signing Secret (shown once): </span>
-                      <code className="font-mono text-[#F2F4F8]">{newWebhookSecret}</code>
+                      <code className="font-mono text-[#F2F4F8]">{newWebhookSecret.secret}</code>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText("wh-secret", newWebhookSecret)}
-                      className="rounded border border-emerald-500/35 bg-[#0B0C0F] px-2.5 py-1 font-mono text-[11px] text-emerald-300"
-                    >
-                      {copiedKey === "wh-secret" ? "Copied" : "Copy Secret"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => copyText("wh-secret", newWebhookSecret.secret)}
+                        className="rounded border border-emerald-500/35 bg-[#0B0C0F] px-2.5 py-1 font-mono text-[11px] text-emerald-300"
+                      >
+                        {copiedKey === "wh-secret" ? "Copied" : "Copy Secret"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewWebhookSecret(null)}
+                        aria-label="Dismiss signing secret"
+                        className="rounded px-1.5 py-1 font-mono text-[10px] uppercase text-[#8B92A3] hover:text-[#F2F4F8]"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
                   </div>
                 )}
               </form>
@@ -1250,9 +1297,20 @@ export default function DashboardClient({
                         <button
                           type="button"
                           onClick={() => handleDeleteWebhook(wh.id)}
-                          className="rounded border border-rose-500/25 bg-rose-500/5 p-1.5 text-rose-300 hover:bg-rose-500/15"
+                          aria-label={`Delete webhook ${wh.name}`}
+                          title={
+                            confirmDeleteWebhookId === wh.id
+                              ? "Click again to confirm removal"
+                              : "Delete webhook"
+                          }
+                          className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-xs font-medium transition-colors ${
+                            confirmDeleteWebhookId === wh.id
+                              ? "border-rose-500 bg-rose-500 text-white"
+                              : "border-rose-500/25 bg-rose-500/5 text-rose-300 hover:bg-rose-500/15"
+                          }`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
+                          {confirmDeleteWebhookId === wh.id && <span>Confirm</span>}
                         </button>
                       </div>
                     </div>
@@ -1427,9 +1485,9 @@ export default function DashboardClient({
         <MonitorModal
           mode="create"
           onClose={() => setShowCreateModal(false)}
-          onSaved={async () => {
+          onSaved={async (savedName) => {
             await refreshDashboard();
-            showToast("ok", "Monitor created and live probe recorded.");
+            showToast("ok", `Monitor "${savedName}" created and live probe recorded.`);
           }}
         />
       )}
@@ -1439,9 +1497,9 @@ export default function DashboardClient({
           mode="edit"
           initialMonitor={editingMonitor}
           onClose={() => setEditingMonitor(null)}
-          onSaved={async () => {
+          onSaved={async (savedName) => {
             await refreshDashboard(editingMonitor.id);
-            showToast("ok", `Updated "${editingMonitor.name}".`);
+            showToast("ok", `Updated "${savedName}".`);
           }}
         />
       )}

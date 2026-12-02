@@ -8,7 +8,7 @@ interface MonitorModalProps {
   mode: "create" | "edit";
   initialMonitor?: MonitorSummary | null;
   onClose: () => void;
-  onSaved: () => Promise<void> | void;
+  onSaved: (savedName: string) => Promise<void> | void;
 }
 
 const PRESETS = [
@@ -70,7 +70,7 @@ export default function MonitorModal({
         return;
       }
 
-      await onSaved();
+      await onSaved(name.trim());
       onClose();
     } catch {
       setError("Network error while saving monitor");
