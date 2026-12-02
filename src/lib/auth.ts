@@ -4,8 +4,12 @@ import { cookies } from "next/headers";
 export const SESSION_COOKIE_NAME = "pg_session";
 
 function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "pinggrid-dev-fallback-secret-change-in-production-2026";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET must be set in production");
+  }
+  // Fixed fallback is for local development only; production never reaches it.
+  return new TextEncoder().encode(secret || "pinggrid-dev-only-secret");
 }
 
 export interface SessionPayload {

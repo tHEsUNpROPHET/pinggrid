@@ -2,7 +2,7 @@
 
 Full-stack HTTP endpoint monitoring, latency percentile telemetry (P50 / P95), automated incident tracking, HMAC-SHA256 webhook alerting, and shareable public status pages built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Recharts**, and **Neon Serverless PostgreSQL** on **Vercel**.
 
-Built by **Wojciech Kozłowski**.
+Built by **Wojciech Kozłowski** using AI-assisted development (Google Antigravity).
 
 ## Key Engineering Features
 - **SSRF-Guarded Live HTTP Probe Engine:** Server-side `GET` and `HEAD` probes using `AbortController` timeouts, expected HTTP status verification, optional response-body keyword assertions, and strict SSRF protection blocking loopback, RFC-1918 private networks, link-local ranges, and cloud metadata endpoints.
@@ -20,8 +20,8 @@ Built by **Wojciech Kozłowski**.
 
 ## Environment Variables
 - `DATABASE_URL` — Neon Serverless PostgreSQL connection string
-- `JWT_SECRET` — Secret key for signing `HttpOnly` session tokens
-- `CRON_SECRET` — Optional bearer token protecting `/api/cron/check`
+- `JWT_SECRET` — Secret key for signing `HttpOnly` session tokens (required in production)
+- `CRON_SECRET` — Bearer token protecting `/api/cron/check` (required in production; requests are rejected without it)
 
 ## Local Development
 ```bash
