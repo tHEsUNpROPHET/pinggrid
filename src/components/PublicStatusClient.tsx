@@ -120,7 +120,7 @@ export default function PublicStatusClient({
             <BannerIcon className={`h-5 w-5 shrink-0 ${bannerConfig.text}`} />
             <div>
               <p className={`text-sm font-semibold ${bannerConfig.text}`}>{bannerConfig.label}</p>
-              <p className="font-mono text-[11px] text-[#8B92A3]">
+              <p className="font-mono text-[11px] text-[#8B92A3]" suppressHydrationWarning>
                 Snapshot refreshed {formatRelativeTime(data.generated_at)} · {data.monitors.length} public services
               </p>
             </div>
@@ -212,7 +212,7 @@ export default function PublicStatusClient({
                       <HeartbeatStrip checks={m.recent_checks} slots={32} heightClass="h-6" />
                       <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-[#666E80]">
                         <span>32 probes ago</span>
-                        <span>Last checked {formatRelativeTime(m.last_checked_at)}</span>
+                        <span suppressHydrationWarning>Last checked {formatRelativeTime(m.last_checked_at)}</span>
                       </div>
                     </div>
                   </div>
@@ -225,11 +225,18 @@ export default function PublicStatusClient({
         {/* Latency Comparison */}
         {data.monitors.length > 0 && (
           <section className="mt-8">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8B92A3]">
                 02 / Response Latency Distribution (P50 vs P95)
               </h2>
-              <span className="font-mono text-[11px] text-[#70788B]">Milliseconds (lower is faster)</span>
+              <div className="flex items-center gap-4 font-mono text-[11px] text-[#8B92A3]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" /> P50 Median
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-slate-500" /> P95 Tail
+                </span>
+              </div>
             </div>
             <div className="rounded-lg border border-[#232732] bg-[#121419] p-5">
               <FleetLatencyComparisonChart monitors={data.monitors} />
@@ -268,9 +275,11 @@ export default function PublicStatusClient({
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs text-[#8B92A3]">{inc.cause}</p>
-                  <p className="mt-1.5 font-mono text-[10px] text-[#666E80]">
-                    Started {new Date(inc.started_at).toLocaleString()}
-                    {inc.resolved_at ? ` · Resolved ${new Date(inc.resolved_at).toLocaleString()}` : " · Ongoing"}
+                  <p className="mt-1.5 font-mono text-[10px] text-[#666E80]" suppressHydrationWarning>
+                    Started {new Date(inc.started_at).toISOString().replace("T", " ").slice(0, 16)} UTC
+                    {inc.resolved_at
+                      ? ` · Resolved ${new Date(inc.resolved_at).toISOString().replace("T", " ").slice(0, 16)} UTC`
+                      : " · Ongoing"}
                   </p>
                 </div>
               ))

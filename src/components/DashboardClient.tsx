@@ -164,7 +164,7 @@ export default function DashboardClient({
         "err",
         `Outage simulated on ${monitor.name}: incident opened${
           body.alertsSent > 0 ? ` & ${body.alertsSent} webhook alert(s) dispatched` : ""
-        }. Click "Ping Now" to verify auto-recovery.`
+        }. Click "Re-probe & Auto-Resolve" to verify automatic recovery.`
       );
     } finally {
       setSimulatingId(null);
@@ -350,7 +350,7 @@ export default function DashboardClient({
   return (
     <div className="flex min-h-screen bg-[#0B0C0F] text-[#F2F4F8]">
       {/* Left Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[#232732] bg-[#0E1015] lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between overflow-y-auto border-r border-[#232732] bg-[#0E1015] lg:flex">
         <div>
           <div className="flex h-14 items-center justify-between border-b border-[#232732] px-4">
             <Link href="/">
@@ -701,10 +701,10 @@ export default function DashboardClient({
                           isSelected ? "bg-[#171B24]" : "hover:bg-[#151820]"
                         }`}
                       >
-                        <div className="grid grid-cols-1 items-center gap-3 xl:grid-cols-12">
+                        <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12">
                           {/* Endpoint Identity */}
-                          <div className="min-w-0 xl:col-span-4">
-                            <div className="flex items-center gap-2.5">
+                          <div className="min-w-0 lg:col-span-4">
+                            <div className="flex items-center gap-2">
                               <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
                               <span className="truncate text-sm font-medium text-[#F2F4F8]">
                                 {m.name}
@@ -713,28 +713,23 @@ export default function DashboardClient({
                                 {m.method} {m.expected_status}
                               </span>
                             </div>
-                            <div className="mt-0.5 flex items-center gap-2 pl-4.5">
+                            <div className="mt-0.5 flex items-center gap-2 pl-4">
                               <span className="truncate font-mono text-[11px] text-[#70788B]">
                                 {m.url}
                               </span>
-                              {m.keyword_match && (
-                                <span className="shrink-0 font-mono text-[10px] text-emerald-400/80">
-                                  match:&quot;{m.keyword_match}&quot;
-                                </span>
-                              )}
                             </div>
                           </div>
 
-                          {/* 32-check Heartbeat Strip */}
+                          {/* 30-check Heartbeat Strip */}
                           <div
-                            className="xl:col-span-4"
+                            className="lg:col-span-4"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <HeartbeatStrip checks={m.recent_checks} slots={30} heightClass="h-5" />
+                            <HeartbeatStrip checks={m.recent_checks} slots={28} heightClass="h-5" />
                           </div>
 
                           {/* Metrics + Quick Actions */}
-                          <div className="flex flex-wrap items-center justify-between gap-3 xl:col-span-4 xl:justify-end">
+                          <div className="flex flex-wrap items-center justify-between gap-2.5 lg:col-span-4 lg:justify-end">
                             <div className="flex items-center gap-4 font-mono text-xs tabular-nums">
                               <div className="text-right">
                                 <span className="block text-[10px] uppercase text-[#666E80]">Uptime</span>
@@ -815,7 +810,7 @@ export default function DashboardClient({
                           {selectedMonitor.name}
                         </span>
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-[#70788B]">
+                      <p className="mt-0.5 font-mono text-[11px] text-[#70788B]" suppressHydrationWarning>
                         {selectedMonitor.url} · Checked {formatRelativeTime(selectedMonitor.last_checked_at)} ·{" "}
                         {selectedMonitor.region_label}
                       </p>
@@ -911,15 +906,23 @@ export default function DashboardClient({
                   </div>
 
                   {/* Chart + Recent Checks Grid */}
-                  <div className="grid grid-cols-1 divide-y divide-[#232732] xl:grid-cols-12 xl:divide-x xl:divide-y-0">
-                    <div className="p-5 xl:col-span-7">
-                      <div className="mb-3 flex items-center justify-between">
+                  <div className="grid grid-cols-1 divide-y divide-[#232732] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                    <div className="p-5 lg:col-span-7">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8B92A3]">
                           Response Latency Time-Series (ms)
                         </p>
-                        <span className="font-mono text-[10px] text-[#666E80]">
-                          Degraded &ge; {selectedMonitor.degraded_threshold_ms}ms
-                        </span>
+                        <div className="flex items-center gap-3 font-mono text-[10px]">
+                          {selectedMonitor.p95_latency_ms !== null && (
+                            <span className="inline-flex items-center gap-1.5 text-amber-300">
+                              <span className="h-0.5 w-3 border-t border-dashed border-amber-400" />
+                              P95 {selectedMonitor.p95_latency_ms}ms
+                            </span>
+                          )}
+                          <span className="text-[#666E80]">
+                            Degraded &ge; {selectedMonitor.degraded_threshold_ms}ms
+                          </span>
+                        </div>
                       </div>
                       <MonitorLatencyAreaChart
                         checks={selectedMonitor.recent_checks}
@@ -928,7 +931,7 @@ export default function DashboardClient({
                       />
                     </div>
 
-                    <div className="p-5 xl:col-span-5">
+                    <div className="p-5 lg:col-span-5">
                       <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[#8B92A3]">
                         Latest Probe Log
                       </p>
@@ -936,7 +939,7 @@ export default function DashboardClient({
                         <table className="w-full text-left font-mono text-[11px]">
                           <thead className="sticky top-0 border-b border-[#232732] bg-[#0E1015] text-[10px] uppercase text-[#666E80]">
                             <tr>
-                              <th className="px-3 py-2">Time</th>
+                              <th className="px-3 py-2">Time (UTC)</th>
                               <th className="px-3 py-2">Code</th>
                               <th className="px-3 py-2 text-right">Latency</th>
                             </tr>
@@ -947,12 +950,8 @@ export default function DashboardClient({
                               .slice(0, 12)
                               .map((chk) => (
                                 <tr key={chk.id} className="hover:bg-[#121419]">
-                                  <td className="px-3 py-1.5 text-[#8B92A3]">
-                                    {new Date(chk.checked_at).toLocaleTimeString([], {
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                      second: "2-digit",
-                                    })}
+                                  <td className="px-3 py-1.5 text-[#8B92A3]" suppressHydrationWarning>
+                                    {new Date(chk.checked_at).toISOString().slice(11, 19)}
                                   </td>
                                   <td className="px-3 py-1.5">
                                     <span

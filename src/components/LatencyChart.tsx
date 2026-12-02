@@ -31,24 +31,21 @@ export function MonitorLatencyAreaChart({
     );
   }
 
-  const data = checks.map((c) => ({
-    time: new Date(c.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    fullTime: new Date(c.checked_at).toLocaleString([], {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-    latency: c.latency_ms,
-    status: !c.is_up ? "DOWN" : c.is_degraded ? "DEGRADED" : "UP",
-    code: c.status_code ?? "ERR",
-  }));
+  const data = checks.map((c) => {
+    const iso = new Date(c.checked_at).toISOString();
+    return {
+      time: iso.slice(11, 16),
+      fullTime: `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`,
+      latency: c.latency_ms,
+      status: !c.is_up ? "DOWN" : c.is_degraded ? "DEGRADED" : "UP",
+      code: c.status_code ?? "ERR",
+    };
+  });
 
   return (
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 14, right: 24, left: -8, bottom: 0 }}>
           <defs>
             <linearGradient id="pgLatencyFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#10B981" stopOpacity={0.28} />
@@ -61,7 +58,8 @@ export function MonitorLatencyAreaChart({
             tick={{ fill: "#70788B", fontSize: 10, fontFamily: "var(--font-geist-mono)" }}
             axisLine={{ stroke: "#232732" }}
             tickLine={false}
-            minTickGap={28}
+            minTickGap={34}
+            padding={{ left: 6, right: 16 }}
           />
           <YAxis
             tick={{ fill: "#70788B", fontSize: 10, fontFamily: "var(--font-geist-mono)" }}
@@ -93,14 +91,7 @@ export function MonitorLatencyAreaChart({
               y={p95Ms}
               stroke="#F59E0B"
               strokeDasharray="4 4"
-              strokeOpacity={0.65}
-              label={{
-                value: `P95 ${p95Ms}ms`,
-                position: "insideTopRight",
-                fill: "#F59E0B",
-                fontSize: 10,
-                fontFamily: "var(--font-geist-mono)",
-              }}
+              strokeOpacity={0.7}
             />
           )}
           {degradedThresholdMs > 0 && degradedThresholdMs < 5000 && (
@@ -128,7 +119,7 @@ export function MonitorLatencyAreaChart({
 
 export function FleetLatencyComparisonChart({ monitors }: { monitors: MonitorSummary[] }) {
   const data = monitors.map((m) => ({
-    name: m.name.length > 18 ? `${m.name.slice(0, 17)}…` : m.name,
+    name: m.name.length > 24 ? `${m.name.slice(0, 23)}…` : m.name,
     fullName: m.name,
     p50: m.p50_latency_ms ?? 0,
     p95: m.p95_latency_ms ?? 0,
