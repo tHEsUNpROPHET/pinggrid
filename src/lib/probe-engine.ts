@@ -383,6 +383,8 @@ export async function dispatchWebhooksForEvent(
       }
     }
 
+    const fkMonitorId = eventType === "webhook.test" ? null : (monitor?.id ?? null);
+
     await sql`
       INSERT INTO pg_alert_deliveries (
         id, webhook_id, incident_id, monitor_id, event_type, status_code, success, response_ms, payload_preview
@@ -391,7 +393,7 @@ export async function dispatchWebhooksForEvent(
         ${generateId("dlv")},
         ${whId},
         ${incident?.id ?? null},
-        ${monitor?.id ?? null},
+        ${fkMonitorId},
         ${eventType},
         ${statusCode},
         ${success},
